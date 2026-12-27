@@ -25,7 +25,7 @@ const MovieDetail = sequelize.define('MovieDetail', {
         allowNull: true
     }
 }, {
-    tableName: 'movie_detail',
+    tableName: 'movie_details',
     underscored: true,
     timestamps: false
 })

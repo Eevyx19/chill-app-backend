@@ -380,6 +380,7 @@ const deleteMovie = async (movieId) => {
     //find movie exist based on movie id
     await findExistingMovie(movieId)
 
+    //select delete movie
     const deletedMovie = await sequelize.query(`
             SELECT * FROM movies WHERE id = :movieId
         `,
