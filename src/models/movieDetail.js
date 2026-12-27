@@ -5,7 +5,8 @@ const MovieDetail = sequelize.define('MovieDetail', {
     id: {
         type: DataTypes.INTEGER.UNSIGNED,
         primaryKey: true,
-        autoIncrement: true
+        autoIncrement: true,
+        allowNull: false
     },
     movieId: {
         type: DataTypes.INTEGER.UNSIGNED,
