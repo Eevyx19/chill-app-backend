@@ -21,8 +21,42 @@ const findExistingMovie = async (id) => {
 }
 
 //function to show all list movies
-const listMovies = async () => {
+const listMovies = async (queryParams) => {
 
+    const { sort, search, order = 'DESC', ...filters } = queryParams
+
+    const condition = []
+    const replacements = {}
+
+    if (search) {
+        condition.push('m.title LIKE :search')
+        replacements.search = `%${search}%`
+    }
+
+    const allowedFilter = {
+        mediaType: 'm.media_type = :mediaType',
+        ageRating: 'm.age_rating = :ageRating',
+        releaseYear: 'm.release_year = :releaseYear'
+    }
+
+    Object.entries(allowedFilter).forEach(([key, value]) => {
+        if (filters[key]) {
+            condition.push(value)
+            replacements[key] = filters[key]
+        }
+    })
+
+    const allowedSort = {
+        id: 'm.id',
+        title: 'm.title',
+        rating: 'm.rating'
+    }
+
+    const safeSortColumn = allowedSort[sort] || 'm.id'
+    const safeOrder = order.toUpperCase() === 'ASC' ? 'ASC' : 'DESC'
+
+    const whereClause = condition.length > 0 ? `WHERE ${condition.join(' AND ')}` : ''
+    
     //show all movie or series list
     const movies = await sequelize.query(
         `SELECT 
@@ -34,9 +68,13 @@ const listMovies = async () => {
         FROM movies AS m
         LEFT JOIN movie_genres AS mg ON m.id = mg.movie_id
         LEFT JOIN genres AS g ON mg.genre_id = g.id
+        ${whereClause}
         GROUP BY m.id
-        ORDER BY m.id DESC`,
-        { type: QueryTypes.SELECT }
+        ORDER BY ${safeSortColumn} ${safeOrder}`,
+        {
+            replacements: replacements,
+            type: QueryTypes.SELECT
+        }
     )
 
     return movies

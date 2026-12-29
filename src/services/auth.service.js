@@ -1,23 +1,9 @@
-const { QueryTypes } = require("sequelize")
+const { QueryTypes, Op } = require("sequelize")
 const sequelize = require("../config/db")
 const AppError = require("../utils/AppError")
 const jwt = require('jsonwebtoken')
-
-const findExistUser = async (id) => {
-    const existUser = await sequelize.query(`
-            SELECT * FROM users WHERE id = :id
-        `,
-        {
-            replacements: { id },
-            type: QueryTypes.SELECT,
-            plain: true
-        }
-    )
-
-    if (!existUser) {
-        throw new AppError(404, 'User tidak ditemukan')
-    }
-}
+const bcrypt = require('bcrypt')
+const User = require("../models/user")
 
 const publicUser = (user) => ({
     id: user.id,
@@ -27,61 +13,34 @@ const publicUser = (user) => ({
 const register = async (payload) => {
 
     //payload input from client
-    const { username, email, password } = payload
+    const { username, fullName, email, password } = payload
 
     //make sure username is available
-    const findExistUsername = await sequelize.query(`
-            SELECT 
-                u.username 
-            FROM users AS u
-            WHERE u.username = :username
-        `,
-        {
-            replacements: { username },
-            type: QueryTypes.SELECT,
-            plain: true
+    const findExistUsername = await User.findOne({
+        where: {
+            [Op.or]: [
+                { username },
+                { email }
+            ]
         }
-    )
+    })
 
     //throw new error if username not available
     if (findExistUsername) {
         throw new AppError(409, 'Username sudah digunakan, coba username lain')
     }
 
+    const hashedPassword = await bcrypt.hash(password, 10)
+
     //register user
-    const [newUserId] = await sequelize.query(`
-            INSERT INTO users (
-                username,
-                email,
-                password
-            ) values (
-                :username,
-                :email,
-                :password
-             )
-        `,
-        {
-            replacements: { username, email, password },
-            type: QueryTypes.INSERT
-        })
+    const user = await User.create({
+        username,
+        fullName,
+        email,
+        password: hashedPassword
+    })
 
-    //show registered user
-    const registeredUser = await sequelize.query(`
-            SELECT 
-                u.id, 
-                u.username, 
-                u.email
-            FROM users AS u 
-            WHERE id = :newUserId
-        `,
-        {
-            replacements: { newUserId },
-            type: QueryTypes.SELECT,
-            plain: true
-        }
-    )
-
-    return registeredUser
+    return publicUser(user)
 }
 
 const login = async (payload) => {
@@ -90,35 +49,25 @@ const login = async (payload) => {
     const { identifier, password } = payload
 
     //match username or email based on identifier
-    const user = await sequelize.query(`
-            SELECT
-                id,
-                username,
-                email,
-                password
-            FROM users
-            WHERE username = :identifier
-                OR email = :identifier
-            LIMIT 1
-        `,
-        {
-            replacements: { identifier },
-            type: QueryTypes.SELECT,
-            plain: true
+    const user = await User.scope('withPassword').findOne({
+        where: {
+            [Op.or]: [
+                { username: identifier },
+                { email: identifier }
+            ]
         }
-    )
-
-    //checking id user
-    await findExistUser(user.id)
+    })
 
     //condition if usermame or email not match
     if (!user) {
-        throw new AppError(401, 'Username/Email atau password salah')
+        throw new AppError(401, 'Username/email atau password salah')
     }
 
     //condition if password not match
-    if (password !== user.password) {
-        throw new AppError(401, 'Username/Email atau password salah')
+    const isValidUser = await bcrypt.compare(password, user.password)
+
+    if (!isValidUser) {
+        throw new AppError(401, 'Username/email atau password salah')
     }
 
     //sign jwt token

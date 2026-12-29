@@ -12,6 +12,10 @@ const User = sequelize.define('User', {
         type: DataTypes.STRING(50),
         allowNull: false
     },
+    fullName: {
+        type: DataTypes.STRING(100),
+        allowNull: false
+    },
     email: {
         type: DataTypes.STRING(100),
         allowNull: false
@@ -22,7 +26,16 @@ const User = sequelize.define('User', {
     }
 }, {
     tableName: 'users',
-    timestamps: false
+    underscored: true,
+    timestamps: false,
+    defaultScope: {
+        attributes: { exclude: ['password'] }
+    },
+    scopes: {
+        withPassword: {
+            attributes: {include: ['password']}
+        }
+    }
 })
 
 module.exports = User

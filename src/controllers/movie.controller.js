@@ -2,7 +2,8 @@ const movieServices = require('../services/movie.services')
 
 const listMovies = async (req, res) => {
     try {
-        const movies = await movieServices.listMovies()
+        const queryParams = req.query
+        const movies = await movieServices.listMovies(queryParams)
         res.status(200).json({
             success: true,
             message: 'Movies berhasil ditampilkan',
