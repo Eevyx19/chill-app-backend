@@ -1,6 +1,7 @@
 const { QueryTypes } = require("sequelize")
 const sequelize = require("../config/db")
 const AppError = require("../utils/AppError")
+const jwt = require('jsonwebtoken')
 
 const findExistUser = async (id) => {
     const existUser = await sequelize.query(`
@@ -17,6 +18,11 @@ const findExistUser = async (id) => {
         throw new AppError(404, 'User tidak ditemukan')
     }
 }
+
+const publicUser = (user) => ({
+    id: user.id,
+    username: user.username
+})
 
 const register = async (payload) => {
 
@@ -58,9 +64,6 @@ const register = async (payload) => {
             replacements: { username, email, password },
             type: QueryTypes.INSERT
         })
-
-    //double check user
-    await findExistUser(newUserId)
 
     //show registered user
     const registeredUser = await sequelize.query(`
@@ -105,6 +108,9 @@ const login = async (payload) => {
         }
     )
 
+    //checking id user
+    await findExistUser(user.id)
+
     //condition if usermame or email not match
     if (!user) {
         throw new AppError(401, 'Username/Email atau password salah')
@@ -114,11 +120,22 @@ const login = async (payload) => {
     if (password !== user.password) {
         throw new AppError(401, 'Username/Email atau password salah')
     }
-    
+
+    //sign jwt token
+    const token = jwt.sign(
+        {
+            id: user.id,
+            username: user.username
+        },
+        process.env.JWT_SECRET,
+        {
+            expiresIn: process.env.JWT_EXPIRES_IN || '1d'
+        }
+    )
+
     return {
-        id: user.id,
-        username: user.username,
-        email: user.email
+        token,
+        user: publicUser(user)
     }
 }
 
