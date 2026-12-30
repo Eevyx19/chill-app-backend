@@ -1,19 +1,25 @@
-const { QueryTypes, Op } = require("sequelize")
-const sequelize = require("../config/db")
+require('dotenv').config()
+const { v4: uuidv4 } = require('uuid')
+const { Op } = require("sequelize")
 const AppError = require("../utils/AppError")
 const jwt = require('jsonwebtoken')
 const bcrypt = require('bcrypt')
 const User = require("../models/user")
+const { sendVerificationEmail } = require('./email.services')
 
 const publicUser = (user) => ({
     id: user.id,
-    username: user.username
+    username: user.username,
+    fullName: user.fullName,
+    email: user.email
 })
 
 const register = async (payload) => {
 
     //payload input from client
     const { username, fullName, email, password } = payload
+
+    const verificationToken = uuidv4()
 
     //make sure username is available
     const findExistUsername = await User.findOne({
@@ -30,14 +36,19 @@ const register = async (payload) => {
         throw new AppError(409, 'Username sudah digunakan, coba username lain')
     }
 
+    //hash password before insert into database
     const hashedPassword = await bcrypt.hash(password, 10)
+
+    //send email verification
+    await sendVerificationEmail(email, verificationToken)
 
     //register user
     const user = await User.create({
         username,
         fullName,
         email,
-        password: hashedPassword
+        password: hashedPassword,
+        token: verificationToken
     })
 
     return publicUser(user)
@@ -68,6 +79,10 @@ const login = async (payload) => {
 
     if (!isValidUser) {
         throw new AppError(401, 'Username/email atau password salah')
+    }
+
+    if (user.token !== null) {
+        throw new AppError(401, 'Verifikasi email terlebih dahulu')
     }
 
     //sign jwt token
