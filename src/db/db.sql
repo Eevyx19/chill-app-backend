@@ -1,11 +1,38 @@
-create database `chill_app` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */
-/*!80016 DEFAULT ENCRYPTION='N' */;
+-- chill_app.genres definition
 
 create table `genres` (
   `id` int unsigned not null auto_increment,
 `name` varchar(100) default null,
 primary key (`id`)
 ) engine = InnoDB auto_increment = 11 default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
+-- chill_app.movies definition
+
+create table `movies` (
+  `id` int unsigned not null auto_increment,
+`title` varchar(100) not null,
+`description` text,
+`rating` decimal(2, 1) not null default '0.0',
+`age_rating` enum('SU', '13+', '17+', '21+') default null,
+`media_type` enum('movie', 'series') not null default 'movie',
+`release_year` smallint unsigned default null,
+`poster_url` varchar(255) default null,
+`backdrop_url` varchar(255) default null,
+`is_premium` tinyint(1) not null default '0',
+primary key (`id`)
+) engine = InnoDB auto_increment = 8 default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
+-- chill_app.users definition
+
+create table `users` (
+  `id` int unsigned not null auto_increment,
+`username` varchar(50) not null,
+`email` varchar(100) not null,
+`password` varchar(255) not null,
+`full_name` varchar(100) not null,
+`token` varchar(255) default null,
+primary key (`id`),
+unique key `uq_username` (`username`)
+) engine = InnoDB auto_increment = 7 default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
+-- chill_app.movie_details definition
 
 create table `movie_details` (
   `id` int unsigned not null auto_increment,
@@ -20,7 +47,8 @@ delete
     cascade on
     update
         cascade
-) engine = InnoDB auto_increment = 16 default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
+) engine = InnoDB auto_increment = 19 default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
+-- chill_app.movie_genres definition
 
 create table `movie_genres` (
   `id` int unsigned not null auto_increment,
@@ -35,21 +63,8 @@ delete
     cascade on
     update
         cascade
-) engine = InnoDB auto_increment = 21 default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
-
-create table `movies` (
-  `id` int unsigned not null auto_increment,
-`title` varchar(100) not null,
-`description` text,
-`rating` decimal(2, 1) not null default '0.0',
-`age_rating` enum('SU', '13+', '17+', '21+') default null,
-`media_type` enum('movie', 'series') not null default 'movie',
-`release_year` smallint unsigned default null,
-`poster_url` varchar(255) default null,
-`backdrop_url` varchar(255) default null,
-`is_premium` tinyint(1) not null default '0',
-primary key (`id`)
-) engine = InnoDB auto_increment = 5 default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
+) engine = InnoDB auto_increment = 35 default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
+-- chill_app.my_lists definition
 
 create table `my_lists` (
   `id` int unsigned not null auto_increment,
@@ -69,13 +84,4 @@ delete
             cascade on
             update
                 cascade
-) engine = InnoDB auto_increment = 5 default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
-
-create table `users` (
-  `id` int unsigned not null auto_increment,
-`username` varchar(50) not null,
-`email` varchar(100) not null,
-`password` varchar(255) not null,
-primary key (`id`),
-unique key `uq_username` (`username`)
-) engine = InnoDB auto_increment = 2 default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
+) engine = InnoDB auto_increment = 6 default CHARSET = utf8mb4 collate = utf8mb4_0900_ai_ci;
