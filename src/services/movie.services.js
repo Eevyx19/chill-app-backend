@@ -1,24 +1,9 @@
 const { QueryTypes } = require("sequelize")
 const sequelize = require("../config/db")
 const AppError = require("../utils/AppError")
+const fs = require('fs/promises')
+const path = require('path')
 
-//function to find movie exist or not
-const findExistingMovie = async (id) => {
-    const movie = await sequelize.query(
-        `SELECT m.id FROM movies AS m WHERE m.id = :id`,
-        {
-            replacements: { id },
-            type: QueryTypes.SELECT,
-            plain: true
-        }
-    )
-
-    if (!movie) {
-        throw new AppError(404, 'Movie tidak ditemukan')
-    }
-
-    return movie
-}
 
 //function to show all list movies
 const listMovies = async (queryParams) => {
@@ -56,7 +41,7 @@ const listMovies = async (queryParams) => {
     const safeOrder = order.toUpperCase() === 'ASC' ? 'ASC' : 'DESC'
 
     const whereClause = condition.length > 0 ? `WHERE ${condition.join(' AND ')}` : ''
-    
+
     //show all movie or series list
     const movies = await sequelize.query(
         `SELECT 
@@ -83,11 +68,8 @@ const listMovies = async (queryParams) => {
 //function to show movie detail
 const getMovieDetail = async (movieId) => {
 
-    //find movie exist based on movie id
-    await findExistingMovie(movieId)
-
     //show movie detail based on movieId
-    const movieDetail = await sequelize.query(
+    const movie = await sequelize.query(
         `SELECT
             m.*,
             md.id,
@@ -112,10 +94,14 @@ const getMovieDetail = async (movieId) => {
         }
     )
 
-    return movieDetail
+    if (!movie) {
+        throw new AppError(404, 'Movie tidak ditemukan')
+    }
+
+    return movie
 }
 
-const createMovie = async (payload) => {
+const createMovie = async (movieData) => {
 
     //payload from user input
     const {
@@ -125,14 +111,15 @@ const createMovie = async (payload) => {
         ageRating,
         mediaType,
         releaseYear,
-        posterUrl,
-        backdropUrl,
         isPremium,
         duration,
         cast,
         filmMaker,
-        genreIds
-    } = payload
+        genreIds,
+        posterUrl,
+        backdropUrl
+    } = movieData
+
     return await sequelize.transaction(async (transaction) => {
 
         //insert into movie table
@@ -282,7 +269,24 @@ const updateMovie = async (movieId, payload) => {
     return await sequelize.transaction(async (transaction) => {
 
         //find movie if its exist based on movie id
-        await findExistingMovie(movieId)
+        const movie = await sequelize.query(`
+                SELECT
+                    id,
+                    poster_url,
+                    backdrop_url
+                FROM movies
+                WHERE id = :movieId
+            `,
+            {
+                replacements: { movieId },
+                type: QueryTypes.SELECT,
+                plain: true
+            }
+        )
+
+        if (!movie) {
+            throw new AppError(404, 'Movie tidak ditemukan')
+        }
 
         //update movie based on movie id
         await sequelize.query(`
@@ -316,6 +320,20 @@ const updateMovie = async (movieId, payload) => {
             }
         )
 
+        //Delete old poster if replaced
+        if (posterUrl && movie.poster_url) {
+            await fs.unlink(
+                path.join(process.cwd(), 'public', 'uploads', movie.poster_url)
+            ).catch(() => { })
+        }
+
+        // Delete old backdrop if replaced
+        if (backdropUrl && movie.backdrop_url) {
+            await fs.unlink(
+                path.join(process.cwd(), 'public', 'uploads', movie.backdrop_url)
+            ).catch(() => { })
+        }
+
         //format cast into array
         const formattedCast = Array.isArray(cast) ? JSON.stringify(cast) : JSON.stringify([])
 
@@ -327,13 +345,13 @@ const updateMovie = async (movieId, payload) => {
             `UPDATE movie_details SET
                 duration = :duration,
                 cast = :cast,
-                film_maker = :film_maker
+                film_maker = :filmMaker
              WHERE movie_id = :movieId`,
             {
                 replacements: {
                     duration,
                     cast: formattedCast,
-                    film_maker: formattedFilmMaker,
+                    filmMaker: formattedFilmMaker,
                     movieId
                 },
                 type: QueryTypes.UPDATE,
@@ -415,11 +433,8 @@ const updateMovie = async (movieId, payload) => {
 //function to delete movie based on id
 const deleteMovie = async (movieId) => {
 
-    //find movie exist based on movie id
-    await findExistingMovie(movieId)
-
     //select delete movie
-    const deletedMovie = await sequelize.query(`
+    const movie = await sequelize.query(`
             SELECT * FROM movies WHERE id = :movieId
         `,
         {
@@ -429,6 +444,17 @@ const deleteMovie = async (movieId) => {
         }
     )
 
+    if (movie.poster_url) {
+        await fs.unlink(
+            path.join(process.cwd(), 'public', 'uploads', movie.poster_url)
+        ).catch(() => { })
+    }
+
+    if (movie.backdrop_url) {
+        await fs.unlink(
+            path.join(process.cwd(), 'public', 'uploads', movie.backdrop_url)
+        ).catch(() => { })
+    }
     //delete movie
     await sequelize.query(`
             DELETE FROM movies WHERE id = :movieId
@@ -439,7 +465,8 @@ const deleteMovie = async (movieId) => {
         }
     )
 
-    return deletedMovie
+
+    return movie
 }
 
 module.exports = { listMovies, getMovieDetail, createMovie, updateMovie, deleteMovie }

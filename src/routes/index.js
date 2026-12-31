@@ -9,6 +9,6 @@ const userRoutes = require('./user.routes')
 router.use('/auth', authRoutes)
 router.use('/movies', movieRoutes)
 router.use('/genres', genreRoutes)
-router.use('/user/', userRoutes)
+router.use('/user', userRoutes)
 
 module.exports = router

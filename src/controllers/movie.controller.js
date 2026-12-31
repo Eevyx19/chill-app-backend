@@ -37,7 +37,16 @@ const getMovieDetail = async (req, res) => {
 const createMovie = async (req, res) => {
     try {
         const payload = req.body
-        const createdMovie = await movieServices.createMovie(payload)
+        const { posterUrl, backdropUrl } = req.files || {}
+        const movieData = {
+            ...payload,
+            cast: JSON.parse(req.body.cast || '[]'),
+            filmMaker: JSON.parse(req.body.filmMaker || '[]'),
+            genreIds: JSON.parse(req.body.genreIds || '[]'),
+            posterUrl: posterUrl?.[0]?.filename || null,
+            backdropUrl: backdropUrl?.[0]?.filename || null
+        }
+        const createdMovie = await movieServices.createMovie(movieData)
         res.status(201).json({
             success: true,
             message: 'Movie berhasil dibuat',
@@ -55,7 +64,16 @@ const updateMovie = async (req, res) => {
     try {
         const { id } = req.params
         const payload = req.body
-        const updatedMovie = await movieServices.updateMovie(id, payload)
+        const { posterUrl, backdropUrl } = req.files || {}
+        const movieData = {
+            ...payload,
+            cast: JSON.parse(req.body.cast || '[]'),
+            filmMaker: JSON.parse(req.body.filmMaker || '[]'),
+            genreIds: JSON.parse(req.body.genreIds || '[]'),
+            posterUrl: posterUrl?.[0]?.filename || null,
+            backdropUrl: backdropUrl?.[0]?.filename || null
+        }
+        const updatedMovie = await movieServices.updateMovie(id, movieData)
         res.status(200).json({
             success: true,
             message: 'Movie berhasil diupdate',
