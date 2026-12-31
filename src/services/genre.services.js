@@ -53,7 +53,7 @@ const updateGenre = async (genreId, name) => {
 
     //update genre based on id
     await sequelize.query(
-        `UPDATE genres SET name = :name WHERE id = :id`,
+        `UPDATE genres SET name = :name WHERE id = :genreId`,
         {
             replacements: { genreId, name },
             type: QueryTypes.UPDATE
